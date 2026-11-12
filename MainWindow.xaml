@@ -26,9 +26,10 @@
         <HierarchicalDataTemplate DataType="{x:Type m:ConnectionEntry}" ItemsSource="{Binding Sessions}"
                                   ItemTemplate="{StaticResource SessionTreeItem}">
             <StackPanel Orientation="Horizontal" Margin="0,1" ToolTip="{Binding SessionSummary}">
-                <Border Background="{Binding IconColor}" CornerRadius="2" Width="30" Height="16" Margin="0,0,6,0">
-                    <TextBlock Text="{Binding ProtocolBadge}" Foreground="White" FontSize="8" FontWeight="Bold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <Border BorderBrush="{Binding IconColor}" BorderThickness="1" CornerRadius="2" Background="Transparent"
+                        Height="14" MinWidth="23" Padding="2,0" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding ProtocolBadge}" Foreground="{Binding IconColor}" FontSize="7.5"
+                               FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
                 <Ellipse Width="7" Height="7" Fill="{Binding SessionIndicatorColor}" VerticalAlignment="Center" Margin="7,0,4,0"/>

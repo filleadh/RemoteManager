@@ -130,8 +130,17 @@ namespace RemoteManager.Models
             "Orange" => "#E3A21A",
             "Red" => "#F14C4C",
             "Teal" => "#00A6A6",
+            _ when IsHexColor(ColorName) => ColorName!,
             _ => "#E3A21A",
         };
+
+        private static bool IsHexColor(string? value)
+        {
+            if (value is not { Length: 7 } || value[0] != '#') return false;
+            for (var index = 1; index < value.Length; index++)
+                if (!Uri.IsHexDigit(value[index])) return false;
+            return true;
+        }
 
         public void Add(TreeNodeBase node)
         {

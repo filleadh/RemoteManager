@@ -8,6 +8,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using RemoteManager.Models;
 using RemoteManager.Services;
+using ColorCanvas = Xceed.Wpf.Toolkit.ColorCanvas;
 
 namespace RemoteManager.Dialogs
 {
@@ -25,10 +26,22 @@ namespace RemoteManager.Dialogs
         // connection-only fields
         private TextBox? _name, _host, _port, _notes;
         private ComboBox? _protocol;
-        private ComboBox? _groupColor;
         private CheckBox? _closeTabOnDisconnect;
         private TabItem? _sshTab, _rdpTab;
         private bool _autoName;
+        private string? _selectedGroupColor;
+        private TextBlock? _groupColorValue;
+        private readonly List<(Button Button, string? Value)> _groupColorButtons = new();
+
+        private static readonly (string Name, string? Value, string Hex)[] GroupColors =
+        {
+            ("Default", null, "#E3A21A"),
+            ("Blue", "Blue", "#3794FF"),
+            ("Green", "Green", "#2EA043"),
+            ("Orange", "Orange", "#E3A21A"),
+            ("Red", "Red", "#F14C4C"),
+            ("Teal", "Teal", "#00A6A6"),
+        };
 
         public NodeEditorWindow(Window owner, TreeNodeBase node)
         {
@@ -232,12 +245,7 @@ namespace RemoteManager.Dialogs
             }
             else
             {
-                _groupColor = new ComboBox
-                {
-                    ItemsSource = new[] { "Default", "Blue", "Green", "Orange", "Red", "Teal" },
-                    SelectedItem = ((GroupNode)_node).ColorName ?? "Default",
-                };
-                AddRow(g, "Group color", _groupColor);
+                AddRow(g, "Group color", BuildGroupColorPicker((GroupNode)_node));
                 var info = new TextBlock
                 {
                     TextWrapping = TextWrapping.Wrap,
@@ -250,6 +258,124 @@ namespace RemoteManager.Dialogs
             }
             return g;
         }
+
+        private UIElement BuildGroupColorPicker(GroupNode group)
+        {
+            _selectedGroupColor = group.ColorName;
+            var root = new StackPanel();
+            var swatches = new WrapPanel();
+            foreach (var color in GroupColors)
+            {
+                var button = new Button
+                {
+                    Width = 24,
+                    Height = 24,
+                    Padding = new Thickness(2),
+                    Margin = new Thickness(0, 0, 6, 4),
+                    Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color.Hex)!),
+                    ToolTip = color.Name,
+                };
+                button.Click += (_, _) =>
+                {
+                    _selectedGroupColor = color.Value;
+                    RefreshGroupColorPicker();
+                };
+                _groupColorButtons.Add((button, color.Value));
+                swatches.Children.Add(button);
+            }
+
+            var more = new Button { Content = "More...", Padding = new Thickness(8, 2, 8, 2), Margin = new Thickness(0, 0, 0, 4) };
+            more.Click += (_, _) =>
+            {
+                var color = ShowCustomColorPanel(_selectedGroupColor);
+                if (color == null) return;
+                _selectedGroupColor = color;
+                RefreshGroupColorPicker();
+            };
+            swatches.Children.Add(more);
+            root.Children.Add(swatches);
+
+            _groupColorValue = new TextBlock { Foreground = Brushes.Gray, FontSize = 11 };
+            root.Children.Add(_groupColorValue);
+            RefreshGroupColorPicker();
+            return root;
+        }
+
+        private void RefreshGroupColorPicker()
+        {
+            foreach (var (button, value) in _groupColorButtons)
+            {
+                var isSelected = string.Equals(value, _selectedGroupColor, StringComparison.OrdinalIgnoreCase);
+                button.BorderBrush = isSelected ? SystemColors.ControlTextBrush : Brushes.Gray;
+                button.BorderThickness = new Thickness(isSelected ? 2 : 1);
+            }
+
+            if (_groupColorValue != null)
+                _groupColorValue.Text = _selectedGroupColor == null
+                    ? "Default"
+                    : GroupColors.FirstOrDefault(c => string.Equals(c.Value, _selectedGroupColor, StringComparison.OrdinalIgnoreCase)).Name
+                        ?? $"Custom {_selectedGroupColor}";
+        }
+
+        private string? ShowCustomColorPanel(string? currentColor)
+        {
+            var window = new Window
+            {
+                Owner = this,
+                Title = "Custom group color",
+                Width = 420,
+                SizeToContent = SizeToContent.Height,
+                ResizeMode = ResizeMode.NoResize,
+                WindowStartupLocation = WindowStartupLocation.CenterOwner,
+                ShowInTaskbar = false,
+            };
+
+            var root = new DockPanel { Margin = new Thickness(16) };
+            var footer = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right,
+                Margin = new Thickness(0, 16, 0, 0),
+            };
+            var cancel = new Button { Content = "Cancel", IsCancel = true, MinWidth = 76, Margin = new Thickness(0, 0, 8, 0), Padding = new Thickness(8, 4, 8, 4) };
+            var apply = new Button { Content = "Apply", IsDefault = true, MinWidth = 76, Padding = new Thickness(8, 4, 8, 4) };
+            footer.Children.Add(cancel);
+            footer.Children.Add(apply);
+            DockPanel.SetDock(footer, Dock.Bottom);
+            root.Children.Add(footer);
+
+            var body = new StackPanel();
+            body.Children.Add(new TextBlock { Text = "Choose a custom group color", FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
+            var canvas = new ColorCanvas
+            {
+                Width = 370,
+                Height = 320,
+                SelectedColor = (Color)ColorConverter.ConvertFromString(GetGroupColorHex(currentColor))!,
+                UsingAlphaChannel = false,
+            };
+            body.Children.Add(canvas);
+            root.Children.Add(body);
+            window.Content = root;
+
+            apply.Click += (_, _) =>
+            {
+                if (canvas.SelectedColor is not Color color) return;
+                window.Tag = ToHex(color);
+                window.DialogResult = true;
+            };
+
+            return window.ShowDialog() == true ? window.Tag as string : null;
+        }
+
+        private static string GetGroupColorHex(string? value)
+        {
+            foreach (var color in GroupColors)
+                if (string.Equals(color.Value, value, StringComparison.OrdinalIgnoreCase)) return color.Hex;
+            if (value is { Length: 7 } && value[0] == '#' && value.Skip(1).All(Uri.IsHexDigit)) return value;
+            return GroupColors[0].Hex;
+        }
+
+        private static string ToHex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
 
         private UIElement BuildCredentials()
         {
@@ -373,10 +499,7 @@ namespace RemoteManager.Dialogs
             _node.Name = name;
             _node.Settings = _draft;
             if (_node is GroupNode group)
-            {
-                var colorName = _groupColor?.SelectedItem as string;
-                group.ColorName = colorName == "Default" ? null : colorName;
-            }
+                group.ColorName = _selectedGroupColor;
             if (_node is ConnectionEntry c)
             {
                 c.Protocol = (ConnectionProtocol)_protocol!.SelectedItem;
