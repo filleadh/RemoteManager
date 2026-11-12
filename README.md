@@ -9,14 +9,18 @@ A small tabbed SSH + RDP connection manager for Windows, similar to mRemoteNG, P
   setting, and every row in the Properties dialog has its own **Inherit** box. Inheritable settings are:
   username, domain, password, SSH key, terminal font, size, colours, TERM and scrollback, and RDP resize mode,
   colour depth, redirection and admin session.
-- **Icons by type:** green terminal icon for SSH, blue monitor icon for RDP, folders for groups.
-- **Tabs:** you can run several sessions at once, including more than one session to the same host. Middle-click
-  closes a tab. Right-clicking a tab gives you reconnect, disconnect, open another session, close, and close others.
-  Hidden tabs stay connected.
+- **Protocol badges:** SSH and RDP are labeled directly in the connection tree and tabs. Groups can have colors.
+- **Sessions:** connections expand to show their open sessions and status. Select a connection or session to switch
+  tabs; multiple sessions to the same host are supported. Middle-click closes a tab. Right-clicking a tab gives you
+  reconnect, disconnect, open another session, close, and close others. Hidden tabs stay connected.
+- **Application properties:** view the app data, known-hosts and WebView2 paths, plus configured SSH key locations.
+- **Disconnect behavior:** each connection can be set to close its tab when the session disconnects.
 - **SSH** uses SSH.NET for the connection and xterm.js for terminal emulation (xterm.js is the emulator VS Code uses).
   It supports xterm-256color, true colour, mouse reporting, alternate screen, UTF-8, bracketed paste, vim, htop
   and tmux.
   - Password, OpenSSH private key (with passphrase) and keyboard-interactive (MFA) logins.
+  - Password prompts are masked locally. You can choose to prompt for a password each time; saved passwords are
+    never automatically returned to server-defined keyboard-interactive prompts.
   - Host keys are trusted on first use and remembered. You get a warning if a host key changes.
   - PuTTY-style clipboard: select to copy, right-click to paste. Ctrl+Shift+C and Ctrl+Shift+V also copy and paste.
   - When the session closes, press **Enter** in the tab to reconnect.
@@ -44,13 +48,14 @@ account or on another PC. If you copy `connections.json` to another machine, re-
 ## Requirements
 
 - Windows 10 or 11 (x64)
-- [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) to build the app. Visual Studio 2022 also works.
+- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) to build the app. Visual Studio 2022 also works.
 - Microsoft Edge WebView2 Runtime. Windows 10 and 11 already include it.
 
 ## Build and run
 
 ```powershell
 cd RemoteManager
+dotnet build -c Release
 dotnet run
 ```
 
@@ -62,7 +67,7 @@ If your network blocks jsDelivr, download those three files manually into `Termi
 - `xterm.css`
 - `addon-fit.js`
 
-To publish a single folder you can copy to other PCs:
+From the project directory, publish a single folder you can copy to other PCs:
 
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained false -o publish

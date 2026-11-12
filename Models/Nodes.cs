@@ -1,8 +1,10 @@
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
+using RemoteManager.Sessions;
 
 namespace RemoteManager.Models
 {
@@ -46,6 +48,7 @@ namespace RemoteManager.Models
         public string? Domain { get; set; }
         /// <summary>DPAPI-encrypted (current Windows user) password, base64.</summary>
         public string? EncryptedPassword { get; set; }
+        public bool? AlwaysPromptForPassword { get; set; }
         public string? PrivateKeyPath { get; set; }
 
         // SSH terminal display
@@ -86,7 +89,7 @@ namespace RemoteManager.Models
         [JsonIgnore] public bool IsSelected { get => _isSelected; set => Set(ref _isSelected, value); }
         [JsonIgnore] public GroupNode? Parent { get; set; }
 
-        /// <summary>Segoe MDL2 Assets glyph for the tree/tab icon.</summary>
+        /// <summary>Tree display token: a glyph for groups and a protocol label for connections.</summary>
         [JsonIgnore] public abstract string IconGlyph { get; }
         [JsonIgnore] public abstract string IconColor { get; }
         [JsonIgnore] public virtual string Subtitle => "";
@@ -109,11 +112,26 @@ namespace RemoteManager.Models
 
     public sealed class GroupNode : TreeNodeBase
     {
+        private string? _colorName;
+
         public ObservableCollection<TreeNodeBase> Children { get; set; } = new();
+        public string? ColorName
+        {
+            get => _colorName;
+            set { if (Set(ref _colorName, value)) OnPropertyChanged(nameof(IconColor)); }
+        }
 
         [JsonIgnore] public bool IsRoot => Parent == null;
         public override string IconGlyph => IsRoot ? "\uE8F1" : "\uE8B7";   // Library / Folder
-        public override string IconColor => "#E3A21A";
+        public override string IconColor => ColorName switch
+        {
+            "Blue" => "#3794FF",
+            "Green" => "#2EA043",
+            "Orange" => "#E3A21A",
+            "Red" => "#F14C4C",
+            "Teal" => "#00A6A6",
+            _ => "#E3A21A",
+        };
 
         public void Add(TreeNodeBase node)
         {
@@ -137,6 +155,15 @@ namespace RemoteManager.Models
         private string _host = "";
         private int? _port;
 
+        public ConnectionEntry()
+        {
+            Sessions.CollectionChanged += (_, _) =>
+            {
+                foreach (var session in Sessions) session.Refresh();
+                NotifySessionSummary();
+            };
+        }
+
         public ConnectionProtocol Protocol
         {
             get => _protocol;
@@ -149,11 +176,30 @@ namespace RemoteManager.Models
         public int? Port { get => _port; set { if (Set(ref _port, value)) OnPropertyChanged(nameof(Subtitle)); } }
 
         public string? Notes { get; set; }
+        public bool CloseTabOnDisconnect { get; set; }
+
+        [JsonIgnore] public ObservableCollection<SessionTab> Sessions { get; } = new();
+        [JsonIgnore] public int ActiveSessionCount => Sessions.Count(s => s.View.State == SessionState.Connected);
+        [JsonIgnore] public int ConnectingSessionCount => Sessions.Count(s => s.View.State == SessionState.Connecting);
+        [JsonIgnore] public string SessionCountLabel => Sessions.Count == 0 ? "" : Sessions.Count.ToString();
+        [JsonIgnore] public string SessionIndicatorColor => ActiveSessionCount > 0 ? "#2EA043" :
+            ConnectingSessionCount > 0 ? "#D29922" : Sessions.Count > 0 ? "#D1242F" : "Transparent";
+        [JsonIgnore] public string SessionSummary =>
+            $"{Sessions.Count} session(s), {ActiveSessionCount} connected, {ConnectingSessionCount} connecting";
 
         [JsonIgnore] public int EffectivePort => Port ?? (Protocol == ConnectionProtocol.SSH ? 22 : 3389);
 
-        // Command prompt glyph for SSH, monitor glyph for RDP
-        public override string IconGlyph => Protocol == ConnectionProtocol.SSH ? "\uE756" : "\uE7F4";
+        public void NotifySessionSummary()
+        {
+            OnPropertyChanged(nameof(ActiveSessionCount));
+            OnPropertyChanged(nameof(ConnectingSessionCount));
+            OnPropertyChanged(nameof(SessionCountLabel));
+            OnPropertyChanged(nameof(SessionIndicatorColor));
+            OnPropertyChanged(nameof(SessionSummary));
+        }
+
+        public string ProtocolBadge => Protocol.ToString();
+        public override string IconGlyph => ProtocolBadge;
         public override string IconColor => Protocol == ConnectionProtocol.SSH ? "#2EA043" : "#3B82F6";
         public override string Subtitle => $"{Protocol}  {Host}:{EffectivePort}";
     }

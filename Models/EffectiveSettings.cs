@@ -11,6 +11,7 @@ namespace RemoteManager.Models
         public string Username { get; init; } = "";
         public string Domain { get; init; } = "";
         public string? EncryptedPassword { get; init; }
+        public bool AlwaysPromptForPassword { get; init; }
         public string PrivateKeyPath { get; init; } = "";
 
         public string FontFamily { get; init; } = "Cascadia Mono, Consolas, monospace";
@@ -44,6 +45,7 @@ namespace RemoteManager.Models
                 Username = Pick(node, s => s.Username) ?? d.Username,
                 Domain = Pick(node, s => s.Domain) ?? d.Domain,
                 EncryptedPassword = Pick(node, s => s.EncryptedPassword),
+                AlwaysPromptForPassword = PickV(node, s => s.AlwaysPromptForPassword) ?? d.AlwaysPromptForPassword,
                 PrivateKeyPath = Pick(node, s => s.PrivateKeyPath) ?? d.PrivateKeyPath,
                 FontFamily = Pick(node, s => s.FontFamily) ?? d.FontFamily,
                 FontSize = PickV(node, s => s.FontSize) ?? d.FontSize,

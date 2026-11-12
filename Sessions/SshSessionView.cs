@@ -228,7 +228,7 @@ namespace RemoteManager.Sessions
                     if (string.IsNullOrWhiteSpace(user)) { Fail("Cancelled."); return; }
                 }
 
-                var password = Secrets.Unprotect(Settings.EncryptedPassword);
+                var password = Settings.AlwaysPromptForPassword ? null : Secrets.Unprotect(Settings.EncryptedPassword);
                 var methods = new List<AuthenticationMethod>();
 
                 if (!string.IsNullOrWhiteSpace(Settings.PrivateKeyPath))
@@ -237,7 +237,7 @@ namespace RemoteManager.Sessions
                     if (key == null) { Fail("Private key not loaded."); return; }
                     methods.Add(new PrivateKeyAuthenticationMethod(user, key));
                 }
-                else if (string.IsNullOrEmpty(password))
+                else if (Settings.AlwaysPromptForPassword || string.IsNullOrEmpty(password))
                 {
                     password = Prompt.Ask(owner, Entry.Name, $"Password for {user}@{host}:", true);
                     if (password == null) { Fail("Cancelled."); return; }
@@ -246,21 +246,12 @@ namespace RemoteManager.Sessions
                 if (!string.IsNullOrEmpty(password))
                     methods.Add(new PasswordAuthenticationMethod(user, password));
 
-                // Keyboard-interactive: answers the first password prompt automatically and asks the user
-                // for anything else (MFA codes, OTPs, expired-password changes ...).
+                // Keyboard-interactive prompts are server-defined, so never send a stored password automatically.
                 var ki = new KeyboardInteractiveAuthenticationMethod(user);
-                var usedStoredPassword = false;
                 ki.AuthenticationPrompt += (_, e) =>
                 {
                     foreach (var p in e.Prompts)
                     {
-                        if (!p.IsEchoed && !usedStoredPassword && !string.IsNullOrEmpty(password) &&
-                            p.Request.Contains("assword", StringComparison.OrdinalIgnoreCase))
-                        {
-                            usedStoredPassword = true;
-                            p.Response = password;
-                            continue;
-                        }
                         p.Response = Dispatcher.Invoke(() =>
                             Prompt.Ask(owner, Entry.Name, string.IsNullOrWhiteSpace(e.Instruction)
                                 ? p.Request.Trim() : e.Instruction.Trim() + "\n\n" + p.Request.Trim(), !p.IsEchoed)) ?? "";

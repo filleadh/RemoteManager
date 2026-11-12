@@ -16,13 +16,25 @@
             </StackPanel>
         </HierarchicalDataTemplate>
 
-        <DataTemplate DataType="{x:Type m:ConnectionEntry}">
-            <StackPanel Orientation="Horizontal" Margin="0,1" ToolTip="{Binding Subtitle}">
-                <TextBlock Text="{Binding IconGlyph}" FontFamily="{StaticResource IconFont}" Foreground="{Binding IconColor}"
-                           FontSize="15" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+        <DataTemplate x:Key="SessionTreeItem" DataType="{x:Type s:SessionTab}">
+            <StackPanel Orientation="Horizontal" Margin="0,1">
+                <Ellipse Width="7" Height="7" Fill="{Binding StateColor}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
             </StackPanel>
         </DataTemplate>
+
+        <HierarchicalDataTemplate DataType="{x:Type m:ConnectionEntry}" ItemsSource="{Binding Sessions}"
+                                  ItemTemplate="{StaticResource SessionTreeItem}">
+            <StackPanel Orientation="Horizontal" Margin="0,1" ToolTip="{Binding SessionSummary}">
+                <Border Background="{Binding IconColor}" CornerRadius="2" Width="30" Height="16" Margin="0,0,6,0">
+                    <TextBlock Text="{Binding ProtocolBadge}" Foreground="White" FontSize="8" FontWeight="Bold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <TextBlock Text="{Binding Name}" VerticalAlignment="Center"/>
+                <Ellipse Width="7" Height="7" Fill="{Binding SessionIndicatorColor}" VerticalAlignment="Center" Margin="7,0,4,0"/>
+                <TextBlock Text="{Binding SessionCountLabel}" VerticalAlignment="Center" Foreground="#666" FontSize="11"/>
+            </StackPanel>
+        </HierarchicalDataTemplate>
 
         <ContextMenu x:Key="TreeMenu">
             <MenuItem Header="Connect" Click="Connect_Click" FontWeight="Bold"/>
@@ -93,6 +105,12 @@
                         <TextBlock Text="Connect"/>
                     </StackPanel>
                 </Button>
+                <Button Style="{StaticResource ToolButton}" Click="ApplicationProperties_Click" ToolTip="Application properties and data locations">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="App properties"/>
+                    </StackPanel>
+                </Button>
 
                 <!-- Quick connect -->
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -158,8 +176,10 @@
                         <DataTemplate DataType="{x:Type s:SessionTab}">
                             <StackPanel Orientation="Horizontal" ToolTip="{Binding ToolTip}" Margin="2,2">
                                 <Ellipse Width="7" Height="7" Fill="{Binding StateColor}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                                <TextBlock Text="{Binding IconGlyph}" FontFamily="{StaticResource IconFont}" Foreground="{Binding IconColor}"
-                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <Border Background="{Binding IconColor}" CornerRadius="2" Width="30" Height="16" Margin="0,0,6,0">
+                                    <TextBlock Text="{Binding ProtocolBadge}" Foreground="White" FontSize="8" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
                                 <TextBlock Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
                                 <Button Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="9" Margin="10,0,0,0" Padding="4,3"
                                         Background="Transparent" BorderThickness="0" Click="TabCloseButton_Click" ToolTip="Close (middle-click)"/>

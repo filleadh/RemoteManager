@@ -96,6 +96,11 @@ namespace RemoteManager
             Status("Saved. Open sessions pick up changed settings on reconnect.");
         }
 
+        private void ApplicationProperties_Click(object sender, RoutedEventArgs e)
+        {
+            new ApplicationPropertiesWindow(this, _root).ShowDialog();
+        }
+
         private void Duplicate_Click(object sender, RoutedEventArgs e)
         {
             if (Selected is not ConnectionEntry c || c.Parent == null) return;
@@ -163,7 +168,23 @@ namespace RemoteManager
 
         private void Tree_SelectedItemChanged(object sender, RoutedPropertyChangedEventArgs<object> e)
         {
-            Status(e.NewValue is ConnectionEntry c ? c.Subtitle : "Ready");
+            switch (e.NewValue)
+            {
+                case SessionTab session:
+                    Status($"{session.Entry.Name}: {session.View.State}");
+                    if (_tabs.Contains(session)) TabStrip.SelectedItem = session;
+                    break;
+                case ConnectionEntry connection:
+                    Status(connection.Subtitle);
+                    var target = connection.Sessions.FirstOrDefault(t => ReferenceEquals(t, TabStrip.SelectedItem)) ??
+                        connection.Sessions.LastOrDefault(t => t.View.State is SessionState.Connected or SessionState.Connecting) ??
+                        connection.Sessions.LastOrDefault();
+                    if (target != null) TabStrip.SelectedItem = target;
+                    break;
+                default:
+                    Status("Ready");
+                    break;
+            }
         }
 
         private void Tree_PreviewMouseRightButtonDown(object sender, MouseButtonEventArgs e)
@@ -292,9 +313,17 @@ namespace RemoteManager
                 : new RdpSessionView(entry);
 
             var tab = new SessionTab(view);
-            view.StateChanged += (_, _) => Status($"{entry.Name}: {view.State}");
+            view.StateChanged += (_, _) =>
+            {
+                entry.NotifySessionSummary();
+                Status($"{entry.Name}: {view.State}");
+                if (view.State == SessionState.Disconnected && entry.CloseTabOnDisconnect && _tabs.Contains(tab))
+                    CloseTab(tab);
+            };
             SessionHost.Children.Add(view);
             _tabs.Add(tab);
+            entry.Sessions.Add(tab);
+            entry.IsExpanded = true;
             TabStrip.SelectedItem = tab; // makes it visible before it connects, so it gets a real size
             view.Start();
             EmptyHint.Visibility = Visibility.Collapsed;
@@ -309,6 +338,7 @@ namespace RemoteManager
             if (selected != null)
             {
                 Title = $"{selected.Entry.Name} — Remote Manager";
+                SelectSessionInTree(selected);
                 Dispatcher.BeginInvoke(new Action(() => selected.View.FocusSession()), System.Windows.Threading.DispatcherPriority.Input);
             }
             else Title = "Remote Manager";
@@ -320,6 +350,7 @@ namespace RemoteManager
             tab.View.Dispose();
             SessionHost.Children.Remove(tab.View);
             _tabs.Remove(tab);
+            tab.Entry.Sessions.Remove(tab);
             if (_tabs.Count > 0) TabStrip.SelectedIndex = Math.Min(index, _tabs.Count - 1);
             else EmptyHint.Visibility = Visibility.Visible;
         }
@@ -355,6 +386,38 @@ namespace RemoteManager
         {
             if (TabStrip.SelectedItem is not SessionTab keep) return;
             foreach (var t in _tabs.Where(t => !ReferenceEquals(t, keep)).ToList()) CloseTab(t);
+        }
+
+        private void SelectSessionInTree(SessionTab session)
+        {
+            if (FilterBox.Text.Length == 0)
+            {
+                for (var group = session.Entry.Parent; group != null; group = group.Parent) group.IsExpanded = true;
+                session.Entry.IsExpanded = true;
+            }
+            Tree.UpdateLayout();
+            var item = FindTreeItem(Tree, session);
+            if (item != null)
+            {
+                item.IsSelected = true;
+                item.Focus();
+            }
+        }
+
+        private static TreeViewItem? FindTreeItem(ItemsControl parent, object target)
+        {
+            parent.UpdateLayout();
+            foreach (var item in parent.Items)
+            {
+                var container = parent.ItemContainerGenerator.ContainerFromItem(item) as TreeViewItem;
+                if (ReferenceEquals(item, target)) return container;
+                if (container != null)
+                {
+                    var match = FindTreeItem(container, target);
+                    if (match != null) return match;
+                }
+            }
+            return null;
         }
 
         private void OnClosing(object? sender, CancelEventArgs e)

@@ -25,7 +25,10 @@ namespace RemoteManager.Dialogs
         // connection-only fields
         private TextBox? _name, _host, _port, _notes;
         private ComboBox? _protocol;
+        private ComboBox? _groupColor;
+        private CheckBox? _closeTabOnDisconnect;
         private TabItem? _sshTab, _rdpTab;
+        private bool _autoName;
 
         public NodeEditorWindow(Window owner, TreeNodeBase node)
         {
@@ -206,18 +209,35 @@ namespace RemoteManager.Dialogs
 
             if (_node is ConnectionEntry c)
             {
+                _autoName = _node.Name == "New connection" || string.Equals(_node.Name, c.Host, StringComparison.OrdinalIgnoreCase);
                 _protocol = new ComboBox { ItemsSource = Enum.GetValues<ConnectionProtocol>(), SelectedItem = c.Protocol };
                 _protocol.SelectionChanged += (_, _) => UpdateProtocolTabs();
                 AddRow(g, "Protocol", _protocol);
                 _host = new TextBox { Text = c.Host };
                 AddRow(g, "Host name / IP", _host);
+                _name.TextChanged += (_, _) =>
+                {
+                    if (!string.Equals(_name.Text.Trim(), _host.Text.Trim(), StringComparison.OrdinalIgnoreCase)) _autoName = false;
+                };
+                _host.TextChanged += (_, _) =>
+                {
+                    if (_autoName) _name.Text = _host.Text.Trim();
+                };
                 _port = new TextBox { Text = c.Port?.ToString() ?? "" };
                 AddRow(g, "Port", _port, hint: "Blank = default (SSH 22, RDP 3389)");
                 _notes = new TextBox { Text = c.Notes ?? "", AcceptsReturn = true, Height = 80, TextWrapping = TextWrapping.Wrap, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
                 AddRow(g, "Notes", _notes);
+                _closeTabOnDisconnect = new CheckBox { Content = "Close the tab when this session disconnects", IsChecked = c.CloseTabOnDisconnect };
+                AddRow(g, "Disconnect", _closeTabOnDisconnect);
             }
             else
             {
+                _groupColor = new ComboBox
+                {
+                    ItemsSource = new[] { "Default", "Blue", "Green", "Orange", "Red", "Teal" },
+                    SelectedItem = ((GroupNode)_node).ColorName ?? "Default",
+                };
+                AddRow(g, "Group color", _groupColor);
                 var info = new TextBlock
                 {
                     TextWrapping = TextWrapping.Wrap,
@@ -255,6 +275,8 @@ namespace RemoteManager.Dialogs
                     return null;
                 });
             if (hasOwn) AddRow(g, "", new TextBlock { Text = "A password is saved here. Leave the box blank to keep it, tick Inherit to remove it.", Foreground = Brushes.Gray, FontSize = 11, TextWrapping = TextWrapping.Wrap });
+            BoolSetting(g, "Prompt for SSH password each time", s.AlwaysPromptForPassword, i.AlwaysPromptForPassword,
+                From(x => x.AlwaysPromptForPassword), v => s.AlwaysPromptForPassword = v);
 
             // Private key (SSH)
             var keyBox = new TextBox { Text = s.PrivateKeyPath ?? "" };
@@ -350,12 +372,18 @@ namespace RemoteManager.Dialogs
 
             _node.Name = name;
             _node.Settings = _draft;
+            if (_node is GroupNode group)
+            {
+                var colorName = _groupColor?.SelectedItem as string;
+                group.ColorName = colorName == "Default" ? null : colorName;
+            }
             if (_node is ConnectionEntry c)
             {
                 c.Protocol = (ConnectionProtocol)_protocol!.SelectedItem;
                 c.Host = _host!.Text.Trim();
                 c.Port = port;
                 c.Notes = string.IsNullOrWhiteSpace(_notes!.Text) ? null : _notes.Text;
+                c.CloseTabOnDisconnect = _closeTabOnDisconnect?.IsChecked == true;
             }
             _node.NotifyDisplayChanged();
             DialogResult = true;

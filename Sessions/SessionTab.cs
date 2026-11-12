@@ -15,8 +15,16 @@ namespace RemoteManager.Sessions
         public SessionView View { get; }
         public ConnectionEntry Entry => View.Entry;
 
-        public string Title => Entry.Name;
-        public string IconGlyph => Entry.IconGlyph;
+        public string Title
+        {
+            get
+            {
+                var index = Entry.Sessions.IndexOf(this);
+                return Entry.Sessions.Count > 1 ? $"{Entry.Name} ({index + 1})" : Entry.Name;
+            }
+        }
+
+        public string ProtocolBadge => Entry.ProtocolBadge;
         public string IconColor => Entry.IconColor;
 
         public string StateColor => View.State switch
@@ -33,7 +41,7 @@ namespace RemoteManager.Sessions
         public void Refresh()
         {
             OnPropertyChanged(nameof(Title));
-            OnPropertyChanged(nameof(IconGlyph));
+            OnPropertyChanged(nameof(ProtocolBadge));
             OnPropertyChanged(nameof(IconColor));
             OnPropertyChanged(nameof(ToolTip));
         }
