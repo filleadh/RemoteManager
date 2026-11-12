@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:;" />
+  <link rel="stylesheet" href="vendor/xterm.css" />
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1e1e1e; }
+    #term { position: absolute; inset: 4px 0 0 6px; }
+    .xterm .xterm-viewport { overflow-y: auto; }
+  </style>
+</head>
+<body>
+  <div id="term"></div>
+  <script src="vendor/xterm.js"></script>
+  <script src="vendor/addon-fit.js"></script>
+  <script src="terminal.js"></script>
+</body>
+</html>

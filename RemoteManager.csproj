@@ -1,0 +1,51 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+<!--
+    <TargetFramework>net8.0-windows</TargetFramework>
+-->
+    <UseWPF>true</UseWPF>
+    <!-- WinForms is needed to host the Microsoft RDP ActiveX control (AxHost). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>RemoteManager</RootNamespace>
+    <AssemblyName>RemoteManager</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Version>1.0.0</Version>
+    <XtermVersion>5.5.0</XtermVersion>
+    <XtermFitVersion>0.10.0</XtermFitVersion>
+    <XtermVendorDir>$(MSBuildProjectDirectory)\Terminal\vendor</XtermVendorDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+
+  <!--
+    xterm.js (MIT, the terminal emulator VS Code uses) is downloaded ONCE, at build time,
+    from the npm registry CDN (jsDelivr) at a pinned version into Terminal\vendor.
+    After that the app runs fully offline. Delete Terminal\vendor to re-download.
+  -->
+  <Target Name="FetchXterm" BeforeTargets="AssignTargetPaths;BeforeBuild" Condition="!Exists('$(XtermVendorDir)\xterm.js') Or !Exists('$(XtermVendorDir)\xterm.css') Or !Exists('$(XtermVendorDir)\addon-fit.js')">
+    <Message Importance="high" Text="Downloading xterm.js $(XtermVersion) into Terminal\vendor ..." />
+    <DownloadFile SourceUrl="https://cdn.jsdelivr.net/npm/@xterm/xterm@$(XtermVersion)/lib/xterm.js" DestinationFolder="$(XtermVendorDir)" />
+    <DownloadFile SourceUrl="https://cdn.jsdelivr.net/npm/@xterm/xterm@$(XtermVersion)/css/xterm.css" DestinationFolder="$(XtermVendorDir)" />
+    <DownloadFile SourceUrl="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@$(XtermFitVersion)/lib/addon-fit.js" DestinationFolder="$(XtermVendorDir)" />
+    <ItemGroup>
+      <Content Remove="Terminal\vendor\*" />
+      <Content Include="Terminal\vendor\*" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <Content Include="Terminal\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
