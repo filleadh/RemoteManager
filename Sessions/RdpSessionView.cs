@@ -124,7 +124,7 @@ namespace RemoteManager.Sessions
                 adv.BitmapPersistence = 1;
                 adv.GrabFocusOnConnect = true;
 
-                TrySet(() => rdp.SecuredSettings3.KeyboardHookMode = 1); // Win/Alt+Tab go to the remote when focused
+                rdp.SecuredSettings3.KeyboardHookMode = Settings.SendWindowsShortcutsToRemote ? 1 : 0;
 
                 var password = Secrets.Unprotect(Settings.EncryptedPassword);
                 if (!string.IsNullOrEmpty(password))

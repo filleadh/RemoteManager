@@ -458,6 +458,12 @@ namespace RemoteManager.Dialogs
             BoolSetting(g, "Local drives", s.RedirectDrives, i.RedirectDrives, From(x => x.RedirectDrives), v => s.RedirectDrives = v);
             BoolSetting(g, "Printers", s.RedirectPrinters, i.RedirectPrinters, From(x => x.RedirectPrinters), v => s.RedirectPrinters = v);
             AddHeader(g, "Session");
+            const string localShortcuts = "This PC";
+            const string remoteShortcuts = "Remote PC";
+            ComboSetting(g, "Windows shortcuts",
+                s.SendWindowsShortcutsToRemote is bool sendToRemote ? (sendToRemote ? remoteShortcuts : localShortcuts) : null,
+                i.SendWindowsShortcutsToRemote ? remoteShortcuts : localShortcuts, From(x => x.SendWindowsShortcutsToRemote),
+                new[] { localShortcuts, remoteShortcuts }, false, v => s.SendWindowsShortcutsToRemote = v == null ? null : v == remoteShortcuts);
             BoolSetting(g, "Admin / console session", s.ConnectToAdminSession, i.ConnectToAdminSession, From(x => x.ConnectToAdminSession), v => s.ConnectToAdminSession = v);
             return g;
         }

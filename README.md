@@ -77,5 +77,6 @@ dotnet publish -c Release -r win-x64 --self-contained false -o publish
 
 - PuTTY `.ppk` keys must first be converted to OpenSSH format in PuTTYgen (Conversions → Export OpenSSH key).
 - An RDP certificate prompt from the server appears as the standard Windows dialog.
-- Keyboard shortcuts typed inside a session go to the remote host, not to the app.
+- In RDP, Windows shortcuts such as `Win+Shift+S` stay on this PC by default. To send them to the remote PC,
+  change **Windows shortcuts** under **RDP display**. With local routing, `Alt+Home` opens the remote Start menu.
 - Changes to a connection's settings apply the next time you connect or reconnect.

@@ -28,6 +28,7 @@ namespace RemoteManager.Models
         public bool RedirectClipboard { get; init; } = true;
         public bool RedirectDrives { get; init; }
         public bool RedirectPrinters { get; init; }
+        public bool SendWindowsShortcutsToRemote { get; init; }
         public bool ConnectToAdminSession { get; init; }
 
         public static readonly EffectiveSettings Defaults = new();
@@ -60,6 +61,7 @@ namespace RemoteManager.Models
                 RedirectClipboard = PickV(node, s => s.RedirectClipboard) ?? d.RedirectClipboard,
                 RedirectDrives = PickV(node, s => s.RedirectDrives) ?? d.RedirectDrives,
                 RedirectPrinters = PickV(node, s => s.RedirectPrinters) ?? d.RedirectPrinters,
+                SendWindowsShortcutsToRemote = PickV(node, s => s.SendWindowsShortcutsToRemote) ?? d.SendWindowsShortcutsToRemote,
                 ConnectToAdminSession = PickV(node, s => s.ConnectToAdminSession) ?? d.ConnectToAdminSession,
             };
         }

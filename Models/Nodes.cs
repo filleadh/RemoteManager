@@ -67,6 +67,7 @@ namespace RemoteManager.Models
         public bool? RedirectClipboard { get; set; }
         public bool? RedirectDrives { get; set; }
         public bool? RedirectPrinters { get; set; }
+        public bool? SendWindowsShortcutsToRemote { get; set; }
         public bool? ConnectToAdminSession { get; set; }
 
         public InheritableSettings Clone() => (InheritableSettings)MemberwiseClone();
