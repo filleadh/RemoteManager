@@ -57,8 +57,22 @@ namespace RemoteManager.Sessions
             try
             {
                 // One shared browser environment; profile lives in %LOCALAPPDATA% (the exe folder may be read-only).
-                _env ??= CoreWebView2Environment.CreateAsync(null, Path.Combine(ConnectionStore.LocalDataDir, "WebView2"));
-                await _web.EnsureCoreWebView2Async(await _env);
+                var profile = Path.Combine(ConnectionStore.LocalDataDir, "WebView2");
+                _env ??= CoreWebView2Environment.CreateAsync(null, profile);
+
+                try
+                {
+                    await _web.EnsureCoreWebView2Async(await _env);
+                }
+                catch (Exception ex) when (ex.HResult == unchecked((int)0x8007139F))
+                {
+                    // Retry in a separate process profile. This avoids stale or conflicting browser state
+                    // from another app instance while keeping connection and host-key data untouched.
+                    profile = Path.Combine(ConnectionStore.LocalDataDir, $"WebView2-recovery-{Environment.ProcessId}");
+                    Directory.CreateDirectory(profile);
+                    _env = CoreWebView2Environment.CreateAsync(null, profile);
+                    await _web.EnsureCoreWebView2Async(await _env);
+                }
                 if (_disposed) return;
 
                 var core = _web.CoreWebView2;
@@ -92,8 +106,9 @@ namespace RemoteManager.Sessions
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Could not start the terminal: " + ex.Message, "Remote Manager",
-                    MessageBoxButton.OK, MessageBoxImage.Error);
+                var profile = Path.Combine(ConnectionStore.LocalDataDir, "WebView2");
+                MessageBox.Show($"Could not start the terminal: {ex.Message}\nHRESULT: 0x{ex.HResult:X8}\nProfile: {profile}",
+                    "Remote Manager", MessageBoxButton.OK, MessageBoxImage.Error);
                 SetState(SessionState.Failed);
             }
         }
@@ -295,6 +310,9 @@ namespace RemoteManager.Sessions
                 _ = Task.Run(() => ReadLoop(shell, ct));
                 _ = Task.Run(() => WriteLoop(shell, _writes.Reader, ct));
 
+                _client.ErrorOccurred += (_, e) =>
+                    Dispatcher.InvokeAsync(() => OnTransportClosed(e.Exception));
+
                 SetState(SessionState.Connected);
                 ResizeRemote(); // in case the tab was resized while connecting
             }
@@ -464,7 +482,20 @@ namespace RemoteManager.Sessions
         {
             if (_shell == null && _client == null) return;
             var shell = _shell;
-            if (shell != null) OnRemoteClosed(shell); else Teardown();
+            if (shell != null) OnRemoteClosed(shell);
+            else
+            {
+                Teardown();
+                SetState(SessionState.Disconnected);
+            }
+        }
+
+        private void OnTransportClosed(Exception exception)
+        {
+            if (_disposed) return;
+            Teardown();
+            WriteLocal($"\r\n\x1b[31mConnection lost: {exception.Message}\x1b[0m\r\n");
+            SetState(SessionState.Disconnected);
         }
 
         public override void Dispose()

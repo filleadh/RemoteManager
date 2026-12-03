@@ -9,6 +9,7 @@
     <UseWPF>true</UseWPF>
     <!-- WinForms is needed to host the Microsoft RDP ActiveX control (AxHost). -->
     <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -17,7 +18,10 @@
     <ApplicationIcon>RemoteManager.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.1</FileVersion>
+    <InformationalVersion>1.0.1+build.20261203.1</InformationalVersion>
     <XtermVersion>5.5.0</XtermVersion>
     <XtermFitVersion>0.10.0</XtermFitVersion>
     <XtermVendorDir>$(MSBuildProjectDirectory)\Terminal\vendor</XtermVendorDir>
@@ -28,7 +32,6 @@
     <PackageReference Include="Extended.Wpf.Toolkit" Version="5.1.2" />
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
   <!--

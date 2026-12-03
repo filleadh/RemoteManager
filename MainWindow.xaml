@@ -20,7 +20,8 @@
         <DataTemplate x:Key="SessionTreeItem" DataType="{x:Type s:SessionTab}">
             <StackPanel Orientation="Horizontal" Margin="0,1">
                 <Ellipse Width="7" Height="7" Fill="{Binding StateColor}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Title}" VerticalAlignment="Center"
+                           FontStyle="{Binding TitleFontStyle}" FontWeight="{Binding TitleFontWeight}" Opacity="{Binding TitleOpacity}"/>
             </StackPanel>
         </DataTemplate>
 
@@ -182,7 +183,8 @@
                                     <TextBlock Text="{Binding ProtocolBadge}" Foreground="White" FontSize="8" FontWeight="Bold"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
-                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Title}" VerticalAlignment="Center" MaxWidth="220" TextTrimming="CharacterEllipsis"
+                                           FontStyle="{Binding TitleFontStyle}" FontWeight="{Binding TitleFontWeight}" Opacity="{Binding TitleOpacity}"/>
                                 <Button Content="&#xE711;" FontFamily="{StaticResource IconFont}" FontSize="9" Margin="10,0,0,0" Padding="4,3"
                                         Background="Transparent" BorderThickness="0" Click="TabCloseButton_Click" ToolTip="Close (middle-click)"/>
                             </StackPanel>

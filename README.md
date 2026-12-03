@@ -2,6 +2,10 @@
 
 A small tabbed SSH + RDP connection manager for Windows, similar to mRemoteNG, PuTTY and SecureCRT.
 
+**Version:** 1.0.1
+
+**Build:** 20261203.1
+
 ## Features
 
 - **Connection tree** with groups and sub-groups, filtering, and drag-and-drop to move items between groups.
@@ -13,6 +17,9 @@ A small tabbed SSH + RDP connection manager for Windows, similar to mRemoteNG, P
 - **Sessions:** connections expand to show their open sessions and status. Select a connection or session to switch
   tabs; multiple sessions to the same host are supported. Middle-click closes a tab. Right-clicking a tab gives you
   reconnect, disconnect, open another session, close, and close others. Hidden tabs stay connected.
+  - Connected sessions use normal text and green status indicators.
+  - Connecting, disconnected and failed sessions are bold italic and dimmed, with yellow or red status indicators.
+  - SSH transport loss and RDP disconnects update the session state and remove the active green indicator promptly.
 - **Application properties:** view the app data, known-hosts and WebView2 paths, plus configured SSH key locations.
 - **Disconnect behavior:** each connection can be set to close its tab when the session disconnects.
 - **SSH** uses SSH.NET for the connection and xterm.js for terminal emulation (xterm.js is the emulator VS Code uses).
@@ -25,7 +32,8 @@ A small tabbed SSH + RDP connection manager for Windows, similar to mRemoteNG, P
   - PuTTY-style clipboard: select to copy, right-click to paste. Ctrl+Shift+C and Ctrl+Shift+V also copy and paste.
   - When the session closes, press **Enter** in the tab to reconnect.
 - **RDP** uses the Remote Desktop ActiveX control built into Windows, the same engine as mstsc. It supports NLA,
-  clipboard, drive and printer redirection, and admin sessions.
+  clipboard, drive and printer redirection, and admin sessions. Windows shortcuts stay on the local PC by default;
+  they can optionally be sent to the remote PC from **RDP display → Windows shortcuts**.
 - **Resizing without reconnecting:**
   - SSH sends an SSH `window-change` request on the existing channel, so the remote shell gets SIGWINCH and redraws.
   - RDP in **Dynamic** mode (the default) calls `UpdateSessionDisplaySettings`, which changes the remote resolution

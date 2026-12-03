@@ -271,6 +271,10 @@ namespace RemoteManager.Sessions
                 if ((int)((dynamic)_rdp).Connected != 0) ((dynamic)_rdp).Disconnect();
             }
             catch { }
+            finally
+            {
+                SetState(SessionState.Disconnected);
+            }
         }
 
         public override void Dispose()

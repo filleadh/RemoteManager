@@ -1,3 +1,4 @@
+using System.Windows;
 using RemoteManager.Models;
 
 namespace RemoteManager.Sessions
@@ -8,7 +9,14 @@ namespace RemoteManager.Sessions
         public SessionTab(SessionView view)
         {
             View = view;
-            view.StateChanged += (_, _) => { OnPropertyChanged(nameof(StateColor)); OnPropertyChanged(nameof(ToolTip)); };
+            view.StateChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(StateColor));
+                OnPropertyChanged(nameof(ToolTip));
+                OnPropertyChanged(nameof(TitleFontStyle));
+                OnPropertyChanged(nameof(TitleFontWeight));
+                OnPropertyChanged(nameof(TitleOpacity));
+            };
             view.TitleChanged += (_, _) => { OnPropertyChanged(nameof(Title)); OnPropertyChanged(nameof(ToolTip)); };
         }
 
@@ -34,6 +42,16 @@ namespace RemoteManager.Sessions
             _ => "#D1242F",
         };
 
+        public FontStyle TitleFontStyle => View.State == SessionState.Connected
+            ? FontStyles.Normal
+            : FontStyles.Italic;
+
+        public FontWeight TitleFontWeight => View.State == SessionState.Connected
+            ? FontWeights.Normal
+            : FontWeights.SemiBold;
+
+        public double TitleOpacity => View.State == SessionState.Connected ? 1.0 : 0.72;
+
         public string ToolTip =>
             $"{Entry.Protocol} {Entry.Host}:{Entry.EffectivePort} — {View.State}" +
             (string.IsNullOrEmpty(View.RemoteTitle) ? "" : $"\n{View.RemoteTitle}");
@@ -44,6 +62,9 @@ namespace RemoteManager.Sessions
             OnPropertyChanged(nameof(ProtocolBadge));
             OnPropertyChanged(nameof(IconColor));
             OnPropertyChanged(nameof(ToolTip));
+            OnPropertyChanged(nameof(TitleFontStyle));
+            OnPropertyChanged(nameof(TitleFontWeight));
+            OnPropertyChanged(nameof(TitleOpacity));
         }
     }
 }
