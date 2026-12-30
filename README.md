@@ -81,6 +81,10 @@ From the project directory, publish a single folder you can copy to other PCs:
 dotnet publish -c Release -r win-x64 --self-contained false -o publish
 ```
 
+## License
+
+Remote Manager is licensed under the [MIT License](LICENSE).
+
 ## Notes and limits
 
 - PuTTY `.ppk` keys must first be converted to OpenSSH format in PuTTYgen (Conversions → Export OpenSSH key).
