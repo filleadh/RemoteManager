@@ -38,8 +38,8 @@ A small tabbed SSH + RDP connection manager for Windows, similar to mRemoteNG, P
   - SSH sends an SSH `window-change` request on the existing channel, so the remote shell gets SIGWINCH and redraws.
   - RDP in **Dynamic** mode (the default) calls `UpdateSessionDisplaySettings`, which changes the remote resolution
     inside the live session. This needs the server to be Windows Server 2012 R2 / Windows 8.1 or later. Older servers
-    fall back automatically to SmartSize (scaling). You can also choose SmartSize or Fixed for each group or
-    connection.
+    or temporarily unavailable display channels fall back to SmartSize (scaling). Dynamic resizing is retried when
+    the session is resized or shown again. You can also choose SmartSize or Fixed for each group or connection.
 - **Quick connect box:** type `user@host:port` and press Enter.
 
 ## Where data is stored

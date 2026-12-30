@@ -42,6 +42,7 @@ namespace RemoteManager.Sessions
         private int _resizeFailures;
         private int _lastConnected = -1;
         private bool _dynamicResizeSupported = true;
+        private bool _usingSmartSizingFallback;
         private bool _disposed;
         private (int W, int H) _lastSentSize;
 
@@ -59,9 +60,9 @@ namespace RemoteManager.Sessions
 
             _statusTimer.Tick += (_, _) => PollStatus();
             _resizeTimer.Tick += (_, _) => { _resizeTimer.Stop(); ApplyResize(); };
-            SizeChanged += (_, _) => { _resizeTimer.Stop(); _resizeTimer.Start(); };
+            SizeChanged += (_, _) => ScheduleResize();
             // A hidden tab ignores resizes; catch up when it is shown again.
-            IsVisibleChanged += (_, _) => { if (IsVisible) { _resizeTimer.Stop(); _resizeTimer.Start(); } };
+            IsVisibleChanged += (_, _) => { if (IsVisible) ScheduleResize(); };
         }
 
         public override void Start()
@@ -91,6 +92,7 @@ namespace RemoteManager.Sessions
             _lastConnected = -1;
             _idleTicks = 0;
             _dynamicResizeSupported = Settings.ResizeMode == RdpResizeMode.Dynamic;
+            _usingSmartSizingFallback = false;
             SetState(SessionState.Connecting);
             ShowOverlay($"Connecting to {Entry.Host} ...", false);
 
@@ -201,6 +203,18 @@ namespace RemoteManager.Sessions
 
         private static int Clamp(int v) => Math.Max(MinSize, Math.Min(MaxSize, v));
 
+        private void ScheduleResize()
+        {
+            if (Settings.ResizeMode == RdpResizeMode.Dynamic && !_dynamicResizeSupported)
+            {
+                _dynamicResizeSupported = true;
+                _resizeFailures = 0;
+            }
+            _resizeTimer.Stop();
+            _resizeTimer.Interval = TimeSpan.FromMilliseconds(400);
+            _resizeTimer.Start();
+        }
+
         private void ApplyResize()
         {
             if (_rdp == null || _lastConnected != 1 || !_dynamicResizeSupported) return;
@@ -215,6 +229,11 @@ namespace RemoteManager.Sessions
             {
                 // Live resolution change inside the running session - no reconnect.
                 ((dynamic)_rdp).UpdateSessionDisplaySettings((uint)w, (uint)h, (uint)w, (uint)h, 0u, Math.Max(100u, scale), deviceScale);
+                if (_usingSmartSizingFallback)
+                {
+                    ((dynamic)_rdp).AdvancedSettings9.SmartSizing = false;
+                    _usingSmartSizingFallback = false;
+                }
                 _lastSentSize = (w, h);
                 _resizeFailures = 0;
                 _resizeTimer.Interval = TimeSpan.FromMilliseconds(400);
@@ -226,7 +245,7 @@ namespace RemoteManager.Sessions
                 if (_lastSentSize == default && ++_resizeFailures >= 15)
                 {
                     _dynamicResizeSupported = false;
-                    TrySet(() => ((dynamic)_rdp).AdvancedSettings9.SmartSizing = true);
+                    TrySet(() => { ((dynamic)_rdp).AdvancedSettings9.SmartSizing = true; _usingSmartSizingFallback = true; });
                 }
                 else
                 {
